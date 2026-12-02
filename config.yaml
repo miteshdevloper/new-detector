@@ -1,0 +1,53 @@
+﻿camera:
+  source: 0                 # webcam index (0) or an RTSP/HTTP URL later
+  width: 1280
+  height: 720
+  fps: 30
+  camera_id: "entrance"     # every event is tagged with this; add more cams later
+
+body_detection:
+  enabled: true              # draw full-body boxes in addition to face boxes
+  model: "yolo11n.pt"        # neural person detector
+  every_n_frames: 2          # neural detector; reuse between inference frames
+  confidence: 0.30
+  image_size: 640
+  min_width: 60
+  min_height: 120
+
+display:
+  show_body: true             # press B while running to toggle this live
+
+recognition:
+  model: buffalo_l          # SCRFD detector + ArcFace R100 recogniser
+  det_size: [640, 640]
+  sim_threshold: 0.45       # cosine; same person ~0.6-0.8, different ~0.0-0.3
+  margin: 0.05              # best match must beat 2nd best by this much
+  min_good_frames: 2        # recognize quickly, then stabilize over the track
+  max_embeddings_per_track: 12
+
+quality:                    # gates that drop bad frames before recognition
+  max_yaw: 45               # degrees left/right
+  max_pitch: 40             # degrees up/down (bowed head trips this)
+  max_roll: 40              # degrees chin tilt
+  min_face_px: 50           # smallest usable face (pixels)
+  min_blur_var: 15.0        # Laplacian variance; running/motion blur trips this
+  min_det_score: 0.45
+
+tracking:
+  track_thresh: 0.5
+  track_buffer: 90          # frames a lost track survives
+  match_thresh: 0.8
+  lost_after_seconds: 5.0   # close an event after this long unseen
+
+storage:
+  db_path: attendance.db
+
+# One camera = one zone for the prototype. Add polygons to split a frame into
+# regions, or add whole cameras as zones later. Normalised coords (0..1).
+zones:
+  - name: "entrance"
+    polygon: [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]
+
+
+
+

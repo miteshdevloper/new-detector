@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.db
+*.db-journal
+yolo*.pt
+*.onnx
+snapshots/
+.idea/
+.vscode/
