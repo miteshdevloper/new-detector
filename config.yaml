@@ -1,5 +1,5 @@
 ﻿camera:
-  source: 0                 # webcam index (0) or an RTSP/HTTP URL later
+  source: "converter_rtsp"  # use the converter's saved RTSP source directly
   width: 1280
   height: 720
   fps: 30
@@ -8,14 +8,16 @@
 body_detection:
   enabled: true              # draw full-body boxes in addition to face boxes
   model: "yolo11n.pt"        # neural person detector
-  every_n_frames: 2          # neural detector; reuse between inference frames
+  every_n_frames: 5          # CPU detector; reuse boxes between inference frames
   confidence: 0.30
-  image_size: 640
+  image_size: 416
   min_width: 60
   min_height: 120
 
 display:
   show_body: true             # press B while running to toggle this live
+  width: 1280
+  height: 720
 
 recognition:
   model: buffalo_l          # SCRFD detector + ArcFace R100 recogniser
@@ -47,7 +49,4 @@ storage:
 zones:
   - name: "entrance"
     polygon: [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]
-
-
-
 

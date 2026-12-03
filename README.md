@@ -54,6 +54,24 @@ cd D:\face-attendance
 D:\face-attendance\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
+For YOLO body detection on an NVIDIA GPU, install the CUDA PyTorch build after
+the requirements file. The command below is for Windows and CUDA 12.8:
+
+```powershell
+cd D:\face-attendance
+.\.venv\Scripts\python.exe -m pip install --no-cache-dir torch torchvision `
+  --index-url https://download.pytorch.org/whl/cu128
+```
+
+Verify the GPU before starting:
+
+```powershell
+.\.venv\Scripts\python.exe -c "import torch; print(torch.cuda.is_available()); print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')"
+```
+
+The expected result is `True` followed by the NVIDIA GPU name. InsightFace
+uses CUDA through ONNX Runtime; YOLO uses CUDA through PyTorch.
+
 Set pip's cache before installing large packages so downloads stay off C::
 
 ```powershell
@@ -92,11 +110,53 @@ python run.py                # preview window, press q to quit
 python run.py --no-display   # headless on a fixed entrance box
 ```
 
+### 3. Configure the camera
+
+Edit `config.yaml`:
+
+```yaml
+camera:
+  source: 0                 # local webcam
+  # source: "converter_rtsp" # read the converter URL from D:\converter\camera_url.txt
+```
+
+For the converter:
+
+1. Put the RTSP URL in `D:\converter\camera_url.txt`.
+2. Start the converter/web viewer from `D:\converter`:
+
+   ```powershell
+   python web_viewer.py --web-width 1920 --quality 95 --no-browser
+   ```
+
+3. Keep `source: "converter_rtsp"` in `config.yaml`.
+4. Run `python run.py`.
+
+The converter virtual-camera output may be black if its OBS backend fails.
+Using `converter_rtsp` bypasses that virtual-camera layer and reads the
+camera stream directly. Use `subtype=1` for lower latency or `subtype=0` for
+the higher-quality main stream.
+
 Green box = recognized (name + role + score). Orange = track not yet confirmed.
 Every confirmed person opens an event with `enter_ts`; when they leave the frame
 for `lost_after_seconds`, the event closes with `exit_ts` and `duration_s`.
 
-### 3. Daily report (who, when, how long, which zone)
+### 4. Native desktop UI
+
+The native PySide6/QML UI provides overview, live camera, attendance,
+employee, camera/zone, and settings views:
+
+```powershell
+cd D:\face-attendance
+.\.venv\Scripts\python.exe desktop_app.py
+```
+
+The live camera view includes camera selection for devices `0`–`3`, start/stop
+controls, and body-overlay controls. The recognition backend can also be
+started from the UI; for the most reliable converter setup, start `run.py`
+directly after configuring `converter_rtsp`.
+
+### 5. Daily report (who, when, how long, which zone)
 
 ```powershell
 python report.py

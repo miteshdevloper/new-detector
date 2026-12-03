@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import sys
 import time
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -67,12 +68,26 @@ def _make_tracker(cfg: dict) -> sv.ByteTrack:
 def _open_camera(cfg: dict) -> cv2.VideoCapture:
     c = cfg["camera"]
     src = c["source"]
+    if src == "converter_rtsp":
+        url_file = r"D:\converter\camera_url.txt"
+        try:
+            lines = Path(url_file).read_text(encoding="utf-8").splitlines()
+            src = next(
+                line.strip() for line in lines
+                if line.strip() and not line.lstrip().startswith("#")
+            )
+            print("[camera] using converter RTSP source")
+        except (OSError, StopIteration) as exc:
+            raise RuntimeError(f"cannot read converter RTSP source: {url_file}") from exc
     if isinstance(src, str) and src.isdigit():
         src = int(src)
     if sys.platform.startswith("win") and isinstance(src, int):
         cap = cv2.VideoCapture(src, cv2.CAP_DSHOW)
     else:
-        cap = cv2.VideoCapture(src)
+        # FFMPEG is preferable for RTSP on Windows and the tiny buffer keeps
+        # inference from displaying old frames after the detector stalls.
+        cap = cv2.VideoCapture(src, cv2.CAP_FFMPEG)
+        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, c["width"])
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, c["height"])
     cap.set(cv2.CAP_PROP_FPS, c.get("fps", 30))
@@ -153,7 +168,7 @@ def run(cfg: dict, display: bool = True) -> None:
     lost_after = cfg["tracking"]["lost_after_seconds"]
 
     print(f"[face-attendance] camera={cam_id} device={rec.device} "
-          f"gallery={len(gallery.rows)} employees  (press q to quit)")
+           f"gallery={len(gallery.rows)} employees  (press q to quit)")
     if not gallery.rows:
         print("  ! gallery empty -> run enroll.py first")
 
@@ -161,6 +176,14 @@ def run(cfg: dict, display: bool = True) -> None:
     fps, t_prev = 0.0, time.time()
 
     try:
+        if display:
+            window = "face-attendance"
+            cv2.namedWindow(window, cv2.WINDOW_NORMAL)
+            cv2.resizeWindow(
+                window,
+                int(cfg.get("display", {}).get("width", 1280)),
+                int(cfg.get("display", {}).get("height", 720)),
+            )
         while True:
             ok, frame = cap.read()
             if not ok:

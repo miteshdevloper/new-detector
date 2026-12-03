@@ -9,3 +9,10 @@ yolo*.pt
 snapshots/
 .idea/
 .vscode/
+*.log
+*.bak
+insightface/
+models/
+camera_url.txt
+*.mp4
+*.avi
